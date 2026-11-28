@@ -63,6 +63,8 @@ Sistema de gestión de biblioteca desarrollado en ASP.NET Core MVC.
   - Se impide registrar dos usuarios con el mismo correo electrónico.
   - El sistema verifica si un libro ya se encuentra registrado antes de guardarlo, evitando la duplicación de registros.
 
+- Se incorporo un metodo para que el carnet del usuario sea generado automaticamente.
+
 ### Cómo abrir
 
 1. Extraer el ZIP y abrir `DawerBook.sln` en Visual Studio con soporte de .NET 9.
