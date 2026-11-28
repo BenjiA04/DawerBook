@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using DawerBook.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.Tasks;
 
 namespace DawerBook.Controllers
 {
@@ -31,9 +32,16 @@ namespace DawerBook.Controllers
 
         // MOSTRAR FORMULARIO DE REGISTRO
         [HttpGet]
-        public IActionResult Crear()
+        public async Task<IActionResult> Crear()
         {
-            return View();
+            int siguienteId = (await _context.Usuarios.MaxAsync(u => (int?)u.Id) ?? 0) + 1;
+
+            var usuario = new Usuarios
+            {
+                Carnet = $"A{siguienteId:D3}"
+            };
+
+            return View(usuario);
         }
 
         // REGISTRAR USUARIO
@@ -58,10 +66,19 @@ namespace DawerBook.Controllers
                 return View(usuario);
             }
 
+            // Carnet temporal
+            usuario.Carnet = $"TEMP-{Guid.NewGuid():N}";
+
             // Agrega el usuario
             _context.Usuarios.Add(usuario);
 
             // Guarda en la base de datos
+            await _context.SaveChangesAsync();
+
+            // Generamos el carnet
+            usuario.Carnet = $"A{usuario.Id:D3}";
+
+            // Guarda en la base de datos el carnet
             await _context.SaveChangesAsync();
 
             TempData["Exito"] = "Usuario creado correctamente.";
@@ -101,12 +118,26 @@ namespace DawerBook.Controllers
                 return NotFound();
             }
 
+            // En cuyo caso el usuario no modifique el correo y lo deje igual no se cargara este codigo
+            if(usuarioBuscado.Correo != datos.Correo)
+            {
+                // Buscar si hay un usuario con ese mismo correo
+                var confirmarCorreoDuplicado = _context.Usuarios.Any(p => p.Correo == datos.Correo);
+
+                if (confirmarCorreoDuplicado)
+                {
+                    ModelState.AddModelError("Correo", "Ya existe un usuario con este correo registrado");
+                    return View(datos);
+                }
+            }
+
             // Aquí actualizaremos las propiedades permitidas
             // cuando confirmemos el modelo Usuarios.
             usuarioBuscado.Nombre = datos.Nombre.Trim().ToUpper();
             usuarioBuscado.Correo = datos.Correo;
             usuarioBuscado.Carnet = datos.Carnet;
 
+            // Guarda en la base de datos
             await _context.SaveChangesAsync();
 
             TempData["Exito"] = "Usuario modificado correctamente.";

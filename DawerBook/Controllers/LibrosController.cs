@@ -1,7 +1,8 @@
-using Microsoft.AspNetCore.Authorization;
 using DawerBook.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace DawerBook.Controllers
 {
@@ -110,6 +111,19 @@ namespace DawerBook.Controllers
             if (libroBuscado == null)
             {
                 return NotFound();
+            }
+
+            // En cuyo caso el usuario no modifique el nombre del libro y lo deje igual no se cargara este codigo
+            if (libroBuscado.Titulo != libro.Titulo)
+            {
+                // Buscar si hay un libro con ese mismo nombre
+                var buscarLibro = _context.Libros.Any(p => p.Titulo == libro.Titulo);
+
+                if (buscarLibro)
+                {
+                    ModelState.AddModelError("Titulo", "Este titulo ya esta registrado");
+                    return View(libro);
+                }
             }
 
             // Actualiza sus propiedades
